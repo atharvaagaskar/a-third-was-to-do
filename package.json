@@ -1,7 +1,7 @@
 {
   "name": "a-third-was-to-do",
   "productName": "A Third Was To Do",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A tiny menu bar calendar and to-do list for Mac.",
   "main": "main.js",
   "license": "MIT",

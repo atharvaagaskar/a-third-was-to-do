@@ -20,7 +20,7 @@ async function loadCal() {
   const r = await api.events(now - 24 * H, now + 24 * H);
   if (r.needsSetup) { $('#calmsg').textContent = 'Tap Link (top right) to connect Google Calendar.'; events = []; return draw(); }
   if (r.error) { $('#calmsg').textContent = "Couldn't reach your calendar. " + r.error; return draw(); }
-  $('#calmsg').textContent = ''; events = r.events; loaded = now; draw();
+  $('#calmsg').textContent = r.failed ? r.failed + ' calendar link(s) could not load.' : ''; events = r.events; loaded = now; draw();
 }
 
 function draw() {
@@ -48,7 +48,7 @@ function draw() {
   const cols = []; vis.forEach(e => { let c = cols.findIndex(x => x <= e.start); if (c < 0) c = cols.length; cols[c] = e.end; e.col = c; });
   vis.forEach(e => {
     const n = Math.max(...vis.filter(o => o.start < e.end && o.end > e.start).map(o => o.col)) + 1;
-    const d = document.createElement('div'); d.className = 'ev' + (e.end < now ? ' past' : '');
+    const d = document.createElement('div'); d.className = 'ev' + (e.end < now ? ' past' : ''); d.style.setProperty('--h', [220, 175, 40, 140, 330, 270][(e.cal || 0) % 6]);
     const top = Math.max(0, pct(e.start)), bot = Math.min(100, pct(e.end));
     Object.assign(d.style, { top: top + '%', height: `calc(${bot - top}% - 2px)`, left: `calc(6px + ${e.col / n * 100}%)`, width: `calc(${100 / n}% - 6px)`, right: 'auto' });
     d.innerHTML = '<b></b><i></i>';
@@ -62,14 +62,17 @@ setInterval(() => { if (!$('#cal').hidden) { loaded && Date.now() - loaded > 300
 api.onShown(() => { if (!$('#cal').hidden) loadCal(); });
 
 // ---------- calendar link setup ----------
-$('#gear').onclick = async () => { $('#url').value = (await api.getCfg()).icalUrl || ''; $('#setup').hidden = false; $('#url').focus(); };
+$('#gear').onclick = async () => { const c = await api.getCfg(); $('#url').value = (c.icalUrls || (c.icalUrl ? [c.icalUrl] : [])).join('\n'); $('#setup').hidden = false; $('#url').focus(); };
 $('#cancel').onclick = () => $('#setup').hidden = true;
-$('#save').onclick = async () => { await api.setCfg({ icalUrl: $('#url').value.trim() }); loaded = 0; $('#setup').hidden = true; loadCal(); };
+$('#save').onclick = async () => { await api.setCfg({ icalUrls: $('#url').value.split(/\s+/).filter(Boolean) }); loaded = 0; $('#setup').hidden = true; loadCal(); };
 
 // ---------- to-do ----------
-let todos = [];
-try { todos = JSON.parse(localStorage.todos || '[]'); } catch {}
-const save = () => { try { localStorage.todos = JSON.stringify(todos); } catch {} };
+let todos = [], ready = false;
+const save = () => { if (ready) api.setTodos(todos); };
+api.getTodos().then(t => {
+  if (!t) { try { t = JSON.parse(localStorage.todos || '[]'); } catch { t = []; } }
+  todos = t; ready = true; save(); render();
+});
 const uid = () => Math.random().toString(36).slice(2);
 
 function render() {

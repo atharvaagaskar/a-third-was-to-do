@@ -58,3 +58,8 @@ footer button:hover{color:var(--fg)}
 .row{display:flex;gap:8px}
 .row button{padding:8px 16px;background:var(--fg);color:var(--bg);font-weight:600}
 .row .ghost{background:none;color:var(--mut)}
+
+#setup{z-index:20}
+#setup textarea{border:1px solid var(--fg);background:none;color:inherit;font:12px ui-monospace,Menlo,monospace;padding:9px;outline:0;resize:none;user-select:text}
+.ev{background:hsl(var(--h,220) 85% 90%);border-left-color:hsl(var(--h,220) 70% 45%)}
+@media(prefers-color-scheme:dark){.ev{background:hsl(var(--h,220) 45% 22%);border-left-color:hsl(var(--h,220) 80% 65%)}}
